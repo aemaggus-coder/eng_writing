@@ -1,4 +1,4 @@
-name: Deploy static site to GitHub Pages
+name: Deploy Letterform to GitHub Pages
 on:
   push:
     branches: [main]
@@ -19,12 +19,25 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: react-app/package-lock.json
+      - name: Install dependencies
+        run: npm ci --prefix react-app
+      - name: Build React app
+        run: npm --prefix react-app run build
+        env:
+          VITE_DEMO_MODE: 'false'
+          VITE_BASE: '/eng_writing/'
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: react-app/dist
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
