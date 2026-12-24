@@ -52,6 +52,9 @@ function Metric({ label, value, unit }) {
 }
 
 function App() {
+  const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  const iosEmbeddedBrowser = /iPhone|iPad|iPod/i.test(userAgent) && !/Safari|CriOS|FxiOS|EdgiOS|OPiOS/i.test(userAgent);
+  const isEmbeddedBrowser = iosEmbeddedBrowser || /; wv\)|FBAN|FBAV|Instagram|Telegram|WhatsApp|MicroMessenger|TikTok|Snapchat|LinkedInApp|ChatGPT/i.test(userAgent);
   const [signedIn, setSignedIn] = useState(() => DEMO_MODE && localStorage.getItem(KEYS.session) === 'demo');
   const [user, setUser] = useState(null);
   const [syncError, setSyncError] = useState('');
@@ -64,6 +67,8 @@ function App() {
   const [position, setPosition] = useState(0);
   const [mistakes, setMistakes] = useState([]);
   const [training, setTraining] = useState(false);
+  const [analyticsVisible, setAnalyticsVisible] = useState(true);
+  const [analyticsCollapsed, setAnalyticsCollapsed] = useState(false);
   const [startedAt, setStartedAt] = useState(0);
   const [clock, setClock] = useState(Date.now());
   const savedSession = useRef(false);
@@ -250,6 +255,10 @@ function App() {
       if (event.key.length !== 1) return;
       event.preventDefault();
 
+      // Ignore non-English layouts and symbols. Only Latin letters and the
+      // physical space key participate in a typing session.
+      if (!/^[a-z ]$/i.test(event.key)) return;
+
       let next = position;
       while (next < target.length && !/[a-z]/i.test(target[next]) && target[next] !== ' ') next += 1;
       if (next >= target.length) return;
@@ -303,11 +312,13 @@ function App() {
             const { error } = await database.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + window.location.pathname } });
             if (error) setSyncError(`Не удалось начать вход Google: ${error.message}`);
           }}>Войти через Google</button>
+          {isEmbeddedBrowser && <p className="auth-browser-hint">Google может блокировать вход во встроенном браузере. Откройте меню браузера и выберите «Открыть в Safari» или «Открыть в Chrome», затем войдите снова.</p>}
         </section>
       ) : (
         <>
           {syncError && <p className="sync-error" role="alert">{syncError}</p>}
-          <div className="workspace-grid"><section className="card editor-card">
+          {!analyticsVisible && <button className="button button-quiet analytics-reopen" onClick={() => setAnalyticsVisible(true)}>Показать «Ваш прогресс»</button>}
+          <div className={`workspace-grid${analyticsVisible ? '' : ' analytics-hidden'}`}><section className="card editor-card">
             {!training ? (
               <>
                 <div className="section-heading"><div><label htmlFor="source">Текст для тренировки</label><p>Вставьте отрывок на английском или выберите сохранённый.</p></div><span className="private-tag">Личная библиотека</span></div>
@@ -371,28 +382,30 @@ function App() {
             )}
           </section>
 
-          <aside className="analytics-section">
-            <div className="aside-heading"><div><p className="eyebrow">OVERVIEW</p><h2>Ваш прогресс</h2></div><span className="session-count">{history.length} {history.length === 1 ? 'сессия' : history.length < 5 ? 'сессии' : 'сессий'}</span></div>
-            <div className="metrics-grid">
-              <Metric label="Слов / мин" value={totals.wpm} />
-              <Metric label="Точность" value={totals.accuracy === null ? '—' : totals.accuracy} unit={totals.accuracy === null ? '' : '%'} />
-              <Metric label="Ошибки" value={totals.errors} />
-              <Metric label="Время занятий" value={formatDuration(totals.seconds)} />
-            </div>
-            <div className="history-head"><h3>Последние занятия</h3><span>{history.length ? 'НОВЫЕ СНАЧАЛА' : ''}</span></div>
-            {history.length ? (
-              <div className="history-list">
-                {history.map((item) => {
-                  const result = metrics(item.characters, item.errors, item.seconds);
-                  return <article className="history-card" key={item.id}>
-                    <div className="history-line"><strong>{escapeText(item.title)}</strong><time>{new Date(item.date).toLocaleDateString('ru-RU')}</time></div>
-                    <div className="history-line history-summary"><span>{result.wpm} слов/мин · {result.accuracy ?? '—'}{result.accuracy === null ? '' : '%'} точность</span><span>{item.errors} ошибок · {formatDuration(item.seconds)}</span></div>
-                    {item.mistakes.length ? <details className="mistake-details"><summary>Посмотреть ошибки ({item.mistakes.length})</summary><ol>{item.mistakes.map((mistake, index) => <li key={`${item.id}-${index}`}>Ожидалось «{mistake.expected === ' ' ? 'пробел' : mistake.expected}», введено «{mistake.entered === ' ' ? 'пробел' : mistake.entered}»</li>)}</ol></details> : <p className="no-mistakes">Ошибок нет</p>}
-                  </article>;
-                })}
+          {analyticsVisible && <aside className={`analytics-section${analyticsCollapsed ? ' analytics-collapsed' : ''}`}>
+            <div className="aside-heading"><div><p className="eyebrow">OVERVIEW</p><h2>Ваш прогресс</h2></div><div className="analytics-heading-actions"><span className="session-count">{history.length} {history.length === 1 ? 'сессия' : history.length < 5 ? 'сессии' : 'сессий'}</span><button className="analytics-control" aria-label={analyticsCollapsed ? 'Развернуть прогресс' : 'Свернуть прогресс'} title={analyticsCollapsed ? 'Развернуть' : 'Свернуть'} aria-expanded={!analyticsCollapsed} onClick={() => setAnalyticsCollapsed((value) => !value)}>{analyticsCollapsed ? 'Развернуть' : 'Свернуть'}</button><button className="analytics-control analytics-close" aria-label="Скрыть прогресс" title="Скрыть" onClick={() => { setAnalyticsVisible(false); setAnalyticsCollapsed(false); }}>×</button></div></div>
+            {!analyticsCollapsed && <>
+              <div className="metrics-grid">
+                <Metric label="Слов / мин" value={totals.wpm} />
+                <Metric label="Точность" value={totals.accuracy === null ? '—' : totals.accuracy} unit={totals.accuracy === null ? '' : '%'} />
+                <Metric label="Ошибки" value={totals.errors} />
+                <Metric label="Время занятий" value={formatDuration(totals.seconds)} />
               </div>
-            ) : <p className="empty-history">Пока занятий нет.</p>}
-          </aside></div>
+              <div className="history-head"><h3>Последние занятия</h3><span>{history.length ? 'НОВЫЕ СНАЧАЛА' : ''}</span></div>
+              {history.length ? (
+                <div className="history-list">
+                  {history.map((item) => {
+                    const result = metrics(item.characters, item.errors, item.seconds);
+                    return <article className="history-card" key={item.id}>
+                      <div className="history-line"><strong>{escapeText(item.title)}</strong><time>{new Date(item.date).toLocaleDateString('ru-RU')}</time></div>
+                      <div className="history-line history-summary"><span>{result.wpm} слов/мин · {result.accuracy ?? '—'}{result.accuracy === null ? '' : '%'} точность</span><span>{item.errors} ошибок · {formatDuration(item.seconds)}</span></div>
+                      {item.mistakes.length ? <details className="mistake-details"><summary>Посмотреть ошибки ({item.mistakes.length})</summary><ol>{item.mistakes.map((mistake, index) => <li key={`${item.id}-${index}`}>Ожидалось «{mistake.expected === ' ' ? 'пробел' : mistake.expected}», введено «{mistake.entered === ' ' ? 'пробел' : mistake.entered}»</li>)}</ol></details> : <p className="no-mistakes">Ошибок нет</p>}
+                    </article>;
+                  })}
+                </div>
+              ) : <p className="empty-history">Пока занятий нет.</p>}
+            </>}
+          </aside>}</div>
         </>
       )}
       <footer className="page-footer">Ваш темп. Ваш текст. Ваш прогресс.</footer>
