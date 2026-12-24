@@ -16,10 +16,12 @@
 }
 
 * { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  min-height: 100dvh;
   background:
     radial-gradient(ellipse at 5% 10%, #d2deff 0, transparent 33%),
     radial-gradient(ellipse at 96% 28%, #ffded2 0, transparent 31%),
@@ -117,7 +119,8 @@ textarea { display: block; width: 100%; min-height: 230px; resize: vertical; pad
 .live-metrics .metric-card { padding: 11px; }
 .live-metrics .metric-label { margin-bottom: 7px; font-size: 9px; }
 .live-metrics .metric-value { font-size: 19px; }
-.typing-prompt { min-height: 220px; padding: 22px; border: 1px solid #e5ebee; border-radius: 10px; outline: none; background: #fbfcfc; font: 19px/2 'DM Mono', monospace; letter-spacing: -.25px; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.typing-prompt { position: relative; min-height: 220px; padding: 22px; border: 1px solid #e5ebee; border-radius: 10px; outline: none; background: #fbfcfc; font: 19px/2 'DM Mono', monospace; letter-spacing: -.25px; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.mobile-typing-input { display: none; }
 .target-word { display: inline-block; margin: 0 .11em; white-space: nowrap; transition: transform .18s ease; }
 .word-active { transform: scale(1.07); }
 .target-space { white-space: pre-wrap; }
@@ -139,13 +142,13 @@ kbd { display: inline-block; padding: 2px 5px; border: 1px solid #e0e6e8; border
   textarea { min-height: 180px; }
 }
 @media (max-width: 560px) {
-  .shell { padding: 14px 15px 28px; }
+  .shell { padding: calc(12px + env(safe-area-inset-top)) 15px calc(22px + env(safe-area-inset-bottom)); }
   .topbar { height: 48px; }
   .brand-mark { width: 30px; height: 30px; }
   .brand-name { font-size: 15px; }
   .local-badge { padding: 6px 8px; font-size: 9px; }
   .top-actions { gap: 7px; }
-  .intro { min-height: 148px; padding: 25px 0 22px; }
+  .intro { min-height: 140px; padding: 22px 0 20px; }
   .heading-meta { display: none; }
   h1 { font-size: 30px; }
   .intro-copy { max-width: 300px; font-size: 12px; line-height: 1.5; }
@@ -154,14 +157,25 @@ kbd { display: inline-block; padding: 2px 5px; border: 1px solid #e0e6e8; border
   .section-heading { margin-bottom: 15px; }
   .private-tag { font-size: 8px; }
   .library-row { gap: 6px; }
-  .library-row select { padding: 9px; font-size: 11px; }
+  .library-row select { min-height: 44px; padding: 9px; font-size: 16px; }
   .library-row .button { padding: 8px 10px; }
+  .button { min-height: 44px; }
+  .title-input, textarea { font-size: 16px; }
+  .title-input { min-height: 44px; }
+  textarea { min-height: 190px; line-height: 1.65; }
   .editor-footer, .practice-footer { align-items: flex-start; flex-direction: column; }
   .button-row { width: 100%; }
-  .button-row .button { flex: 1; }
+  .editor-footer .button-row { display: grid; grid-template-columns: 1fr 1fr; }
+  .editor-footer .button-row .button { min-width: 0; padding: 9px 7px; }
+  .editor-footer .button-row .button:last-child { grid-column: 1 / -1; }
+  .practice-footer .button-row { display: grid; grid-template-columns: 1fr 1fr; }
+  .practice-footer .button-row .button { padding: 9px 7px; }
   .helper { line-height: 1.5; }
   .live-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .practice-heading { align-items: flex-start; flex-direction: column; }
-  .typing-prompt { min-height: 170px; padding: 16px; font-size: 16px; line-height: 1.9; }
+  .typing-prompt { min-height: 170px; padding: 16px; font-size: 16px; line-height: 1.9; overflow-wrap: anywhere; }
+  .target-word { white-space: normal; overflow-wrap: anywhere; }
+  .mobile-typing-input { position: absolute; z-index: 1; inset: 0; display: block; width: 100%; height: 100%; border: 0; border-radius: inherit; outline: none; background: transparent; color: transparent; caret-color: transparent; opacity: 0; font-size: 16px; touch-action: manipulation; }
+  .mobile-typing-input:focus { background: transparent; box-shadow: none; }
   .history-line { align-items: flex-start; flex-direction: column; gap: 5px; }
 }

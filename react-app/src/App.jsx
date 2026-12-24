@@ -68,6 +68,7 @@ function App() {
   const [clock, setClock] = useState(Date.now());
   const savedSession = useRef(false);
   const promptRef = useRef(null);
+  const mobileInputRef = useRef(null);
 
   useEffect(() => { if (DEMO_MODE) localStorage.setItem(KEYS.texts, JSON.stringify(texts)); }, [texts]);
   useEffect(() => { if (DEMO_MODE) localStorage.setItem(KEYS.history, JSON.stringify(history)); }, [history]);
@@ -223,7 +224,10 @@ function App() {
     setClock(Date.now());
     savedSession.current = false;
     setTraining(true);
-    requestAnimationFrame(() => promptRef.current?.focus());
+    requestAnimationFrame(() => {
+      if (window.matchMedia('(max-width: 640px)').matches) mobileInputRef.current?.focus();
+      else promptRef.current?.focus();
+    });
   }
 
   useEffect(() => {
@@ -337,6 +341,15 @@ function App() {
                   <Metric label="Время" value={formatDuration(elapsed)} />
                 </div>
                 <div className="typing-prompt" ref={promptRef} tabIndex={0} aria-label="Текст для печати">
+                  <input
+                    ref={mobileInputRef}
+                    className="mobile-typing-input"
+                    aria-label="Печатайте здесь"
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    spellCheck="false"
+                    enterKeyHint="done"
+                  />
                   {targetParts.map((part) => {
                     const start = offset;
                     offset += part.length;
