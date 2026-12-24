@@ -68,7 +68,6 @@ function App() {
   const [mistakes, setMistakes] = useState([]);
   const [training, setTraining] = useState(false);
   const [analyticsVisible, setAnalyticsVisible] = useState(true);
-  const [analyticsCollapsed, setAnalyticsCollapsed] = useState(false);
   const [startedAt, setStartedAt] = useState(0);
   const [clock, setClock] = useState(Date.now());
   const savedSession = useRef(false);
@@ -382,9 +381,8 @@ function App() {
             )}
           </section>
 
-          {analyticsVisible && <aside className={`analytics-section${analyticsCollapsed ? ' analytics-collapsed' : ''}`}>
-            <div className="aside-heading"><div><p className="eyebrow">OVERVIEW</p><h2>Ваш прогресс</h2></div><div className="analytics-heading-actions"><span className="session-count">{history.length} {history.length === 1 ? 'сессия' : history.length < 5 ? 'сессии' : 'сессий'}</span><button className="analytics-control" aria-label={analyticsCollapsed ? 'Развернуть прогресс' : 'Свернуть прогресс'} title={analyticsCollapsed ? 'Развернуть' : 'Свернуть'} aria-expanded={!analyticsCollapsed} onClick={() => setAnalyticsCollapsed((value) => !value)}>{analyticsCollapsed ? 'Развернуть' : 'Свернуть'}</button><button className="analytics-control analytics-close" aria-label="Скрыть прогресс" title="Скрыть" onClick={() => { setAnalyticsVisible(false); setAnalyticsCollapsed(false); }}>×</button></div></div>
-            {!analyticsCollapsed && <>
+          {analyticsVisible && <aside className="analytics-section">
+            <div className="aside-heading"><div><p className="eyebrow">OVERVIEW</p><h2>Ваш прогресс</h2></div><div className="analytics-heading-actions"><span className="session-count">{history.length} {history.length === 1 ? 'сессия' : history.length < 5 ? 'сессии' : 'сессий'}</span><button className="analytics-control analytics-close" aria-label="Скрыть прогресс" title="Скрыть" onClick={() => setAnalyticsVisible(false)}>×</button></div></div>
               <div className="metrics-grid">
                 <Metric label="Слов / мин" value={totals.wpm} />
                 <Metric label="Точность" value={totals.accuracy === null ? '—' : totals.accuracy} unit={totals.accuracy === null ? '' : '%'} />
@@ -404,7 +402,6 @@ function App() {
                   })}
                 </div>
               ) : <p className="empty-history">Пока занятий нет.</p>}
-            </>}
           </aside>}</div>
         </>
       )}
